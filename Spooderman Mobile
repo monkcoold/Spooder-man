@@ -1,0 +1,128 @@
+-- SPOODERMAN ULTIMATE v3.1 - Delta Executor Ready
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local StarterGui = game:GetService("StarterGui")
+local LocalPlayer = Players.LocalPlayer
+
+-- YOUR PERMANENT KEYS
+local Keys = {
+    ["SPOODER-MAN-2024-ALPHA"] = "Owner",
+    ["SPIDEY-SENSE-ACTIVE-X"] = "VIP",
+    ["WEB-SLINGER-PRO-777"] = "VIP",
+    ["AMAZING-SPOODER-1337"] = "Admin"
+}
+
+-- SKIN DATA
+local Skins = {
+    ["Classic Spidey"] = {Torso = BrickColor.new("Really red"), Arms = BrickColor.new("Really red"), Legs = BrickColor.new("Bright blue"), Head = BrickColor.new("Really red"), Eyes = BrickColor.new("White")},
+    ["Miles Morales"] = {Torso = BrickColor.new("Black"), Arms = BrickColor.new("Black"), Legs = BrickColor.new("Dark red"), Head = BrickColor.new("Black"), Eyes = BrickColor.new("Really red")},
+    ["Gwen Stacy"] = {Torso = BrickColor.new("White"), Arms = BrickColor.new("White"), Legs = BrickColor.new("Pink"), Head = BrickColor.new("White"), Eyes = BrickColor.new("Black")},
+    ["Venom"] = {Torso = BrickColor.new("Black"), Arms = BrickColor.new("Black"), Legs = BrickColor.new("Black"), Head = BrickColor.new("Black"), Eyes = BrickColor.new("White")},
+    ["Iron Spider"] = {Torso = BrickColor.new("Gold"), Arms = BrickColor.new("Really red"), Legs = BrickColor.new("Gold"), Head = BrickColor.new("Gold"), Eyes = BrickColor.new("Really red")},
+    ["Spider-Man 2099"] = {Torso = BrickColor.new("Navy blue"), Arms = BrickColor.new("Navy blue"), Legs = BrickColor.new("Navy blue"), Head = BrickColor.new("Navy blue"), Eyes = BrickColor.new("Really red")},
+    ["Scarlet Spider"] = {Torso = BrickColor.new("Really red"), Arms = BrickColor.new("Really red"), Legs = BrickColor.new("Bright blue"), Head = BrickColor.new("Really red"), Eyes = BrickColor.new("White")},
+    ["Spider-Punk"] = {Torso = BrickColor.new("Bright yellow"), Arms = BrickColor.new("Black"), Legs = BrickColor.new("Really red"), Head = BrickColor.new("Bright yellow"), Eyes = BrickColor.new("Black")}
+}
+
+-- VARIABLES
+local isSwinging = false
+local swingConnection = nil
+local isCrawling = false
+local currentSkin = nil
+
+-- APPLY SKIN
+local function applySkin(skinName)
+    local character = LocalPlayer.Character
+    if not character then return end
+    
+    local skin = Skins[skinName]
+    if not skin then return end
+    
+    currentSkin = skinName
+    
+    for _, item in ipairs(character:GetChildren()) do
+        if item:IsA("Accessory") or item:IsA("Hat") or item:IsA("Shirt") or item:IsA("Pants") then
+            item:Destroy()
+        end
+    end
+    
+    for _, part in ipairs(character:GetChildren()) do
+        if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+            if part.Name == "Torso" or part.Name == "UpperTorso" or part.Name == "LowerTorso" then
+                part.BrickColor = skin.Torso
+            elseif part.Name == "Left Arm" or part.Name == "Right Arm" or part.Name == "LeftHand" or part.Name == "RightHand" then
+                part.BrickColor = skin.Arms
+            elseif part.Name == "Left Leg" or part.Name == "Right Leg" or part.Name == "LeftFoot" or part.Name == "RightFoot" then
+                part.BrickColor = skin.Legs
+            end
+        end
+    end
+    
+    local head = character:FindFirstChild("Head")
+    if head then
+        head.BrickColor = skin.Head
+        
+        for _, item in ipairs(head:GetChildren()) do
+            if item.Name == "EyeLens" then item:Destroy() end
+        end
+        
+        local leftEye = Instance.new("Part")
+        leftEye.Name = "EyeLens"
+        leftEye.Size = Vector3.new(0.5, 0.3, 0.1)
+        leftEye.BrickColor = skin.Eyes
+        leftEye.Material = Enum.Material.SmoothPlastic
+        leftEye.CanCollide = false
+        leftEye.Anchored = true
+        leftEye.Parent = head
+        leftEye.CFrame = head.CFrame * CFrame.new(-0.3, 0, -0.5)
+        
+        local rightEye = leftEye:Clone()
+        rightEye.CFrame = head.CFrame * CFrame.new(0.3, 0, -0.5)
+        rightEye.Parent = head
+    end
+    
+    StarterGui:SetCore("SendNotification", {
+        Title = "🎨 Skin Applied!",
+        Text = "Now wearing: " .. skinName,
+        Duration = 2
+    })
+end
+
+-- WEB SWING
+local function toggleWebSwing()
+    local character = LocalPlayer.Character
+    if not character then return end
+    
+    local hrp = character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+    
+    if isSwinging then
+        isSwinging = false
+        if swingConnection then
+            swingConnection:Disconnect()
+            swingConnection = nil
+        end
+        return
+    end
+    
+    isSwinging = true
+    
+    swingConnection = RunService.RenderStepped:Connect(function()
+        if not isSwinging then return end
+        
+        local mousePos = UserInputService:GetMouseLocation()
+        local ray = workspace.CurrentCamera:ViewportPointToRay(mousePos.X, mousePos.Y)
+        local hit = workspace:Raycast(ray.Origin, ray.Direction * 200)
+        
+        if hit then
+            local direction = (hit.Position - hrp.Position).Unit
+            hrp.Velocity = hrp.Velocity + direction * 10
+        end
+    end)
+end
+
+-- WALL CRAWL
+local function toggleWallCrawl()
+    local character = LocalPlayer.Character
+   
